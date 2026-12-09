@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mykomela-directory-client"
+version = "0.1.0"
+description = "Connecteurs aux annuaires d'entreprises pour myKomela"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.28,<1", "pydantic>=2.10,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+mykomela-directory = "mykomela_directory.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mykomela_directory"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
