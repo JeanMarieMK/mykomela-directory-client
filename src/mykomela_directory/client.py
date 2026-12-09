@@ -168,7 +168,8 @@ class RechercheEntreprisesClient:
 
     async def _pace(self):
         async with self._lock:
-            await asyncio.sleep(max(0,self._next_request-monotonic()))
+            while (remaining := self._next_request - monotonic()) > 0:
+                await asyncio.sleep(max(remaining, 0.001))
             if monotonic()<self._blocked_until:
                 raise RateLimited(str(max(1,int(self._blocked_until-monotonic()+1))))
             self._next_request=monotonic()+1/self.config.requests_per_second
