@@ -176,3 +176,24 @@ def test_pacing():
             await asyncio.gather(client.search('Entreprise A'),client.search('Entreprise B'),client.search('Entreprise C'))
         assert len(times)==3 and min(b-a for a,b in zip(times,times[1:]))>=.19
     asyncio.run(run())
+
+
+def test_pacing_early_wakeup(monkeypatch):
+    """The sleep may return early on Windows: check the clock again."""
+    import mykomela_directory.client as module
+    clock=[100.0]
+    waits=[]
+    async def early_sleep(delay):
+        waits.append(delay)
+        clock[0]+=delay/2 if len(waits)==1 else delay
+    async def run():
+        async with RechercheEntreprisesClient(transport=httpx.MockTransport(
+                lambda req: pytest.fail('unexpected HTTP call'))) as client:
+            monkeypatch.setattr(module,'monotonic',lambda:clock[0])
+            monkeypatch.setattr(module.asyncio,'sleep',early_sleep)
+            await client._pace()
+            deadline=client._next_request
+            await client._pace()
+            assert len(waits)>=2
+            assert clock[0]>=deadline
+    asyncio.run(run())
